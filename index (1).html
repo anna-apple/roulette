@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>配信用 くじ引き一括ルーレット</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Outfit:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0b0c14;
+      --bg-gradient: radial-gradient(circle at 50% 0%, #1f1b38 0%, #0b0c14 65%);
+      --card-bg: rgba(26, 28, 46, 0.78);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --input-bg: rgba(15, 16, 28, 0.7);
+      --primary: #ff3b7f;
+      --primary-grad: linear-gradient(135deg, #ff3b7f 0%, #ff7557 100%);
+      --secondary-grad: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      --gold: #fbbf24;
+      --gold-grad: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'M PLUS Rounded 1c', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-base);
+      background-image: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* クロマキー緑背景モード */
+    body.chroma-green {
+      background: #00ff00 !important;
+      background-image: none !important;
+    }
+    body.chroma-green .app-header,
+    body.chroma-green .control-card,
+    body.chroma-green .bottom-nav {
+      opacity: 0.92;
+    }
+    body.chroma-green .stage-box {
+      background: rgba(15, 17, 28, 0.92);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    /* スマホサイズコンテナ */
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      padding: 14px 16px calc(88px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ヘッダー */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 2px;
+    }
+    .app-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(90deg, #fff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* トグルチップ（効果音・緑背景） */
+    .chip-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      backdrop-filter: blur(10px);
+      transition: all 0.2s ease;
+    }
+    .chip-btn.active {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: #22c55e;
+      color: #4ade80;
+    }
+    .chip-btn.sound-on {
+      background: rgba(99, 102, 241, 0.2);
+      border-color: #818cf8;
+      color: #c7d2fe;
+    }
+
+    /* パネル制御 */
+    .panel {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeIn 0.22s ease-out;
+    }
+    .panel.active {
+      display: flex;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* グラスカード */
+    .glass-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    /* フォームパーツ */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .field-group:last-child {
+      margin-bottom: 0;
+    }
+    .field-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      padding-left: 2px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, input[type="text"], input[type="number"] {
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-size: 14px;
+      font-family: inherit;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    select:focus, input[type="text"]:focus, input[type="number"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(255, 59, 127, 0.18);
+    }
+    select {
+      width: 100%;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6l3.5 4 3.5-4z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 34px;
+    }
+
+    /* 汎用ボタン */
+    .btn {
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+      transition: transform 0.12s, opacity 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn-primary {
+      background: var(--primary-grad);
+      box-shadow: 0 4px 14px rgba(255, 59, 127, 0.35);
+    }
+    .btn-secondary {
+      background: var(--secondary-grad);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+    }
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+    }
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* クイック回数ボタン */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 4px 0 12px;
+    }
+    .spin-btn {
+      position: relative;
+      padding: 16px 8px;
+      font-family: 'Outfit', 'M PLUS Rounded 1c', sans-serif;
+      font-size: 19px;
+      font-weight: 800;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--primary-grad);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(255, 59, 127, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .spin-btn span {
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 2px;
+      opacity: 0.9;
+    }
+    .spin-btn:active {
+      transform: translateY(2px) scale(0.98);
+      box-shadow: 0 2px 8px rgba(255, 59, 127, 0.3);
+    }
+
+    /* くじ引きステージ演出 */
+    .stage-box {
+      background: radial-gradient(circle at 50% 35%, #2a274d 0%, #131424 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 24px 16px;
+      text-align: center;
+      min-height: 175px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .stage-box::before {
+      content: "";
+      position: absolute;
+      inset: -50%;
+      background: conic-gradient(from 0deg, transparent 0%, rgba(255, 255, 255, 0.04) 25%, transparent 50%);
+      animation: rotateGlow 12s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes rotateGlow {
+      to { transform: rotate(360deg); }
+    }
+
+    .stage-box.flash {
+      animation: goldFlash 0.7s ease-out;
+      border-color: var(--gold);
+      box-shadow: 0 0 30px rgba(251, 191, 36, 0.35);
+    }
+    @keyframes goldFlash {
+      0% { background: #fef3c7; }
+      100% { background: radial-gradient(circle at 50% 35%, #2a274d 0%, #131424 100%); }
+    }
+
+    .lottery-box-icon {
+      font-size: 58px;
+      display: inline-block;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+      position: relative;
+      z-index: 1;
+    }
+    .shaking {
+      animation: shakeBox 0.45s ease-in-out;
+    }
+    @keyframes shakeBox {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-16deg) scale(1.1); }
+      40% { transform: rotate(16deg) scale(1.1); }
+      60% { transform: rotate(-12deg); }
+      80% { transform: rotate(12deg); }
+    }
+
+    /* くじ紙チケット */
+    .ticket-card {
+      position: relative;
+      z-index: 1;
+      background: linear-gradient(180deg, #ffffff 0%, #fffbeb 100%);
+      color: #1e293b;
+      border: 2.5px dashed #f59e0b;
+      border-radius: 16px;
+      padding: 16px 22px;
+      min-width: 240px;
+      max-width: 96%;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      animation: popTicket 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .ticket-card.rare-ticket {
+      background: linear-gradient(135deg, #fffbeb 0%, #fde68a 50%, #fcd34d 100%);
+      border: 2.5px solid #d97706;
+      box-shadow: 0 0 32px rgba(251, 191, 36, 0.8), 0 12px 28px rgba(0, 0, 0, 0.5);
+    }
+    @keyframes popTicket {
+      0% { transform: scale(0.45) translateY(24px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .ticket-listener {
+      display: inline-block;
+      background: rgba(15, 23, 42, 0.08);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 6px;
+      font-weight: 800;
+    }
+    .ticket-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+    .rare-ticket .ticket-title {
+      color: #92400e;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+    .ticket-sub {
+      font-size: 12px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(0, 0, 0, 0.15);
+      font-weight: 700;
+      color: #334155;
+      line-height: 1.5;
+    }
+
+    /* 結果リスト・サマリー */
+    .summary-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .badge-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .badge-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .result-list {
+      max-height: 280px;
+      overflow-y: auto;
+      border-radius: var(--radius-md);
+      background: rgba(11, 12, 20, 0.45);
+      padding: 4px 10px;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 14px;
+    }
+    .result-row:last-child {
+      border-bottom: none;
+    }
+    .result-index {
+      font-family: 'Outfit', sans-serif;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .result-row.is-rare {
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    /* 集計・履歴カード */
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(11, 12, 20, 0.6);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+    }
+    .sub-tab-btn {
+      padding: 9px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .sub-tab-btn.active {
+      background: var(--secondary-grad);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+    }
+
+    .stat-card, .history-card {
+      background: rgba(15, 16, 28, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    /* 設定画面の項目行 */
+    .setting-item-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: rgba(15, 16, 28, 0.45);
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      margin-bottom: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .rare-toggle-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .rare-toggle-label input {
+      display: none;
+    }
+    .rare-star {
+      font-size: 18px;
+      filter: grayscale(1) opacity(0.35);
+      transition: all 0.2s;
+    }
+    .rare-toggle-label input:checked + .rare-star {
+      filter: grayscale(0) opacity(1);
+      transform: scale(1.15);
+    }
+    .setting-item-row input[type="text"] {
+      flex: 2;
+      min-width: 0;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .setting-item-row input[type="number"] {
+      width: 68px;
+      padding: 8px 8px;
+      font-size: 13px;
+      text-align: right;
+    }
+
+    /* 下部ボトムナビゲーション（スマホ片手操作向け） */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 460px;
+      background: rgba(16, 18, 30, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 8px calc(8px + var(--safe-bottom));
+      z-index: 100;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 4px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      transition: color 0.2s, transform 0.1s;
+    }
+    .nav-btn:active {
+      transform: scale(0.94);
+    }
+    .nav-icon {
+      font-size: 20px;
+      line-height: 1;
+      transition: transform 0.2s;
+    }
+    .nav-btn.active {
+      color: #fff;
+    }
+    .nav-btn.active .nav-icon {
+      transform: translateY(-2px);
+      filter: drop-shadow(0 2px 8px rgba(255, 59, 127, 0.6));
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: rgba(15, 23, 42, 0.95);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      z-index: 999;
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      pointer-events: none;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast">コピーしました！</div>
+
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="app-title">✨ STREAM GACHA</div>
+      <div class="header-actions">
+        <button type="button" id="btn-sound-chip" class="chip-btn sound-on">🔊 音ON</button>
+        <button type="button" id="btn-chroma" class="chip-btn">🟩 緑背景</button>
+      </div>
+    </header>
+
+    <!-- 1. 抽選パネル -->
+    <section id="panel-play" class="panel active">
+      <!-- 演出ステージ（配信画面で一番目立つ位置に配置） -->
+      <div id="stage-box" class="stage-box">
+        <div id="stage-content">
+          <div class="lottery-box-icon">🎁</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-top: 8px; font-weight: 700;">
+            回数をタップして抽選スタート
+          </div>
+        </div>
+      </div>
+
+      <!-- 操作カード -->
+      <div class="glass-card control-card">
+        <div class="field-group">
+          <label class="field-label">ルーレット企画</label>
+          <select id="play-preset-select"></select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">リスナー名（未入力はゲスト）</label>
+          <div class="input-row">
+            <input type="text" id="listener-input" placeholder="お名前を入力..." style="flex: 1;">
+            <button type="button" id="btn-clear-listener" class="btn btn-ghost btn-sm">クリア</button>
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-top: 14px;">
+          <label class="field-label">クイック抽選</label>
+          <div class="quick-grid">
+            <button type="button" class="spin-btn" data-count="1">1<span>回</span></button>
+            <button type="button" class="spin-btn" data-count="5">5<span>回</span></button>
+            <button type="button" class="spin-btn" data-count="10">10<span>回</span></button>
+          </div>
+        </div>
+
+        <div class="input-row">
+          <input type="number" id="custom-count-input" value="3" min="1" max="10000" style="width: 84px; text-align: center;">
+          <button type="button" id="btn-custom-spin" class="btn btn-secondary" style="flex: 1; padding: 12px;">
+            指定回数で引く！
+          </button>
+        </div>
+      </div>
+
+      <!-- 直近の結果表示 -->
+      <div id="latest-result-area" class="glass-card control-card" style="display: none;">
+        <div class="summary-header">
+          <strong id="latest-result-header" style="font-size: 15px;">抽選結果</strong>
+          <button type="button" id="btn-copy-latest" class="btn btn-secondary btn-sm">📋 コピー</button>
+        </div>
+        <div id="latest-summary-text" class="badge-pills"></div>
+        <div id="latest-result-list" class="result-list"></div>
+      </div>
+    </section>
+
+    <!-- 2. 集計パネル -->
+    <section id="panel-stats" class="panel">
+      <div class="glass-card">
+        <div class="summary-header">
+          <strong style="font-size: 16px;">📊 累計データ集計</strong>
+          <button type="button" id="btn-copy-stats" class="btn btn-secondary btn-sm">📋 コピー</button>
+        </div>
+
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab-btn active" data-subtab="total">🏆 全ルーレット合計</button>
+          <button type="button" class="sub-tab-btn" data-subtab="listener">👤 リスナー別</button>
+        </div>
+
+        <div id="stats-content"></div>
+      </div>
+    </section>
+
+    <!-- 3. 履歴パネル -->
+    <section id="panel-history" class="panel">
+      <div class="glass-card">
+        <div class="summary-header">
+          <strong style="font-size: 16px;">📜 抽選履歴（最新200件）</strong>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" id="btn-copy-history" class="btn btn-secondary btn-sm">📋 コピー</button>
+            <button type="button" id="btn-clear-history" class="btn btn-danger btn-sm">全削除</button>
+          </div>
+        </div>
+        <div id="history-list"></div>
+      </div>
+    </section>
+
+    <!-- 4. 設定パネル -->
+    <section id="panel-settings" class="panel">
+      <div class="glass-card">
+        <div class="field-group">
+          <label class="field-label">編集中のルーレット企画</label>
+          <div class="input-row">
+            <select id="settings-preset-select" style="flex: 1;"></select>
+            <button type="button" id="btn-new-preset" class="btn btn-emerald btn-sm">＋新規</button>
+            <button type="button" id="btn-del-preset" class="btn btn-danger btn-sm">削除</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">企画名の変更</label>
+          <div class="input-row">
+            <input type="text" id="preset-name-input" placeholder="企画名を入力" style="flex: 1;">
+            <button type="button" id="btn-rename-preset" class="btn btn-secondary btn-sm">保存</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <span style="font-size: 12px; color: var(--text-muted); font-weight: 700;">
+            ⭐をタップで金色レア演出ON
+          </span>
+          <span id="total-percent-display" style="font-weight: 800; font-size: 13px;"></span>
+        </div>
+
+        <div id="settings-items-container"></div>
+
+        <button type="button" id="btn-add-item" class="btn btn-secondary" style="width: 100%; margin-top: 6px;">
+          ＋ 項目を追加する
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 下部固定ナビゲーション -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-tab="play">
+      <span class="nav-icon">🎰</span>
+      <span>抽選</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="stats">
+      <span class="nav-icon">📊</span>
+      <span>集計</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="history">
+      <span class="nav-icon">📜</span>
+      <span>履歴</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="settings">
+      <span class="nav-icon">⚙️</span>
+      <span>設定</span>
+    </button>
+  </nav>
+
+  <script>
+    (function() {
+      var STORAGE_KEY_PRESETS = "stream_roulette_presets_v8";
+      var STORAGE_KEY_ACTIVE = "stream_roulette_active_v8";
+      var STORAGE_KEY_HISTORY = "stream_roulette_history_v8";
+
+      var defaultPresets = [
+        {
+          id: "preset_1",
+          name: "通常ガチャ企画",
+          items: [
+            { name: "大当たり (SSR)", weight: 5, isRare: true },
+            { name: "当たり (SR)", weight: 25, isRare: false },
+            { name: "ハズレ (R)", weight: 70, isRare: false }
+          ]
+        }
+      ];
+
+      var presets = [];
+      var activePresetId = "";
+      var historyList = [];
+      var currentStatsView = "total";
+      var latestRecord = null;
+      var audioCtx = null;
+      var soundEnabled = true;
+      var toastTimer = null;
+
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function() {
+          el.classList.remove("show");
+        }, 2000);
+      }
+
+      function loadData() {
+        try {
+          var savedPresets = JSON.parse(localStorage.getItem(STORAGE_KEY_PRESETS));
+          if (Array.isArray(savedPresets) && savedPresets.length > 0) {
+            presets = savedPresets;
+          } else {
+            presets = JSON.parse(JSON.stringify(defaultPresets));
+          }
+        } catch (e) {
+          presets = JSON.parse(JSON.stringify(defaultPresets));
+        }
+
+        activePresetId = localStorage.getItem(STORAGE_KEY_ACTIVE) || presets[0].id;
+        if (!presets.some(function(p) { return p.id === activePresetId; })) {
+          activePresetId = presets[0].id;
+        }
+
+        try {
+          var savedHistory = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY));
+          historyList = Array.isArray(savedHistory) ? savedHistory : [];
+        } catch (e) {
+          historyList = [];
+        }
+      }
+
+      function savePresets() {
+        localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(presets));
+        localStorage.setItem(STORAGE_KEY_ACTIVE, activePresetId);
+      }
+
+      function saveHistory() {
+        if (historyList.length > 200) {
+          historyList = historyList.slice(0, 200);
+        }
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyList));
+      }
+
+      function getActivePreset() {
+        return presets.find(function(p) { return p.id === activePresetId; }) || presets[0];
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function() {
+            showToast("📋 クリップボードにコピーしました！");
+          }).catch(function() {
+            fallbackCopy(text);
+          });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("📋 クリップボードにコピーしました！");
+        } catch (e) {
+          alert("コピーに失敗しました");
+        }
+        document.body.removeChild(ta);
+      }
+
+      // 効果音生成 (Web Audio API)
+      function playSound(type) {
+        if (!soundEnabled) return;
+
+        try {
+          var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+
+          var now = audioCtx.currentTime;
+          if (type === "shake") {
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(180, now);
+            osc.frequency.exponentialRampToValueAtTime(90, now + 0.08);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          } else if (type === "win") {
+            var osc2 = audioCtx.createOscillator();
+            var gain2 = audioCtx.createGain();
+            osc2.type = "sine";
+            osc2.frequency.setValueAtTime(523.25, now);
+            osc2.frequency.setValueAtTime(659.25, now + 0.08);
+            gain2.gain.setValueAtTime(0.25, now);
+            gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            osc2.start(now);
+            osc2.stop(now + 0.26);
+          } else if (type === "rare") {
+            var notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach(function(freq, idx) {
+              var oscR = audioCtx.createOscillator();
+              var gainR = audioCtx.createGain();
+              oscR.type = "triangle";
+              oscR.frequency.setValueAtTime(freq, now + idx * 0.07);
+              gainR.gain.setValueAtTime(0.25, now + idx * 0.07);
+              gainR.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.07 + 0.35);
+              oscR.connect(gainR);
+              gainR.connect(audioCtx.destination);
+              oscR.start(now + idx * 0.07);
+              oscR.stop(now + idx * 0.07 + 0.36);
+            });
+          }
+        } catch (e) {}
+      }
+
+      // タブ切り替え
+      function switchTab(tabName) {
+        var btns = document.querySelectorAll(".nav-btn");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle("active", btns[i].getAttribute("data-tab") === tabName);
+        }
+
+        var panels = document.querySelectorAll(".panel");
+        for (var j = 0; j < panels.length; j++) {
+          panels[j].classList.remove("active");
+        }
+        var target = document.getElementById("panel-" + tabName);
+        if (target) target.classList.add("active");
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        if (tabName === "stats") renderStats();
+        if (tabName === "history") renderHistory();
+        if (tabName === "settings") renderSettings();
+        if (tabName === "play") renderPresetSelects();
+      }
+
+      // プリセットドロップダウン描画
+      function renderPresetSelects() {
+        var playSel = document.getElementById("play-preset-select");
+        var setSel = document.getElementById("settings-preset-select");
+        var optionsHtml = presets.map(function(p) {
+          var selected = p.id === activePresetId ? " selected" : "";
+          return "<option value='" + escapeHtml(p.id) + "'" + selected + ">" + escapeHtml(p.name) + "</option>";
+        }).join("");
+
+        playSel.innerHTML = optionsHtml;
+        setSel.innerHTML = optionsHtml;
+
+        var active = getActivePreset();
+        document.getElementById("preset-name-input").value = active.name;
+      }
+
+      // 設定画面の描画
+      function renderSettings() {
+        renderPresetSelects();
+        var active = getActivePreset();
+        var container = document.getElementById("settings-items-container");
+        container.innerHTML = "";
+
+        active.items.forEach(function(item, idx) {
+          var row = document.createElement("div");
+          row.className = "setting-item-row";
+
+          var label = document.createElement("label");
+          label.className = "rare-toggle-label";
+          label.title = "レア演出切り替え";
+
+          var chk = document.createElement("input");
+          chk.type = "checkbox";
+          chk.checked = !!item.isRare;
+          chk.addEventListener("change", function() {
+            active.items[idx].isRare = chk.checked;
+            savePresets();
+          });
+
+          var starSpan = document.createElement("span");
+          starSpan.className = "rare-star";
+          starSpan.textContent = "⭐";
+
+          label.appendChild(chk);
+          label.appendChild(starSpan);
+
+          var nameInput = document.createElement("input");
+          nameInput.type = "text";
+          nameInput.value = item.name;
+          nameInput.placeholder = "景品・項目名";
+          nameInput.addEventListener("input", function() {
+            active.items[idx].name = nameInput.value;
+            savePresets();
+          });
+
+          var weightInput = document.createElement("input");
+          weightInput.type = "number";
+          weightInput.value = item.weight;
+          weightInput.min = "0";
+          weightInput.step = "any";
+          weightInput.placeholder = "%";
+          weightInput.addEventListener("input", function() {
+            active.items[idx].weight = parseFloat(weightInput.value) || 0;
+            savePresets();
+            updateTotalDisplay();
+          });
+
+          var delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-danger btn-sm";
+          delBtn.textContent = "×";
+          delBtn.addEventListener("click", function() {
+            if (active.items.length <= 1) {
+              showToast("⚠️ 最低1つの項目が必要です");
+              return;
+            }
+            active.items.splice(idx, 1);
+            savePresets();
+            renderSettings();
+          });
+
+          row.appendChild(label);
+          row.appendChild(nameInput);
+          row.appendChild(weightInput);
+          row.appendChild(delBtn);
+          container.appendChild(row);
+        });
+
+        updateTotalDisplay();
+      }
+
+      function updateTotalDisplay() {
+        var active = getActivePreset();
+        var total = active.items.reduce(function(sum, it) {
+          return sum + (parseFloat(it.weight) || 0);
+        }, 0);
+        var rounded = Math.round(total * 100) / 100;
+        var el = document.getElementById("total-percent-display");
+        el.textContent = "合計: " + rounded + "%";
+        el.style.color = (rounded === 100) ? "#4ade80" : "#fb7185";
+      }
+
+      // くじ引き実行
+      function runLottery(count) {
+        var active = getActivePreset();
+        var validItems = active.items.filter(function(it) {
+          return (parseFloat(it.weight) || 0) > 0;
+        });
+        var totalWeight = validItems.reduce(function(sum, it) {
+          return sum + parseFloat(it.weight);
+        }, 0);
+
+        if (validItems.length === 0 || totalWeight <= 0) {
+          showToast("⚠️ 設定タブから確率を設定してください");
+          return;
+        }
+
+        var listenerRaw = document.getElementById("listener-input").value.trim();
+        var listenerName = listenerRaw || "ゲスト";
+
+        var drawnResults = [];
+        var countsMap = {};
+        var hasAnyRare = false;
+
+        for (var i = 0; i < count; i++) {
+          var rand = Math.random() * totalWeight;
+          var acc = 0;
+          for (var j = 0; j < validItems.length; j++) {
+            var it = validItems[j];
+            acc += parseFloat(it.weight);
+            if (rand < acc) {
+              var itemName = it.name.trim() || "名称未設定";
+              drawnResults.push({
+                name: itemName,
+                isRare: !!it.isRare
+              });
+              countsMap[itemName] = (countsMap[itemName] || 0) + 1;
+              if (it.isRare) hasAnyRare = true;
+              break;
+            }
+          }
+        }
+
+        var now = new Date();
+        var timeStr = (now.getMonth() + 1) + "/" + now.getDate() + " " +
+          String(now.getHours()).padStart(2, "0") + ":" +
+          String(now.getMinutes()).padStart(2, "0");
+
+        var record = {
+          id: "rec_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          time: timeStr,
+          presetName: active.name,
+          listener: listenerName,
+          count: count,
+          counts: countsMap,
+          items: drawnResults
+        };
+
+        historyList.unshift(record);
+        saveHistory();
+        latestRecord = record;
+
+        // 演出アニメーション
+        var stageBox = document.getElementById("stage-box");
+        var stageContent = document.getElementById("stage-content");
+        stageBox.classList.remove("flash");
+        stageContent.innerHTML =
+          "<div class='lottery-box-icon shaking'>🎁</div>" +
+          "<div style='font-size:13px; margin-top:8px; font-weight:700; color:#cbd5e1; position:relative; z-index:1;'>抽選中...</div>";
+
+        playSound("shake");
+        setTimeout(function() { playSound("shake"); }, 180);
+
+        setTimeout(function() {
+          if (hasAnyRare) {
+            stageBox.classList.add("flash");
+            playSound("rare");
+          } else {
+            playSound("win");
+          }
+
+          if (count === 1) {
+            var ticketTitle = (drawnResults[0].isRare ? "✨ " : "") + escapeHtml(drawnResults[0].name);
+            stageContent.innerHTML =
+              "<div class='ticket-card" + (hasAnyRare ? " rare-ticket" : "") + "'>" +
+                "<div class='ticket-listener'>" + escapeHtml(listenerName) + " さんの結果</div>" +
+                "<div class='ticket-title'>" + ticketTitle + "</div>" +
+              "</div>";
+          } else {
+            var topSummary = Object.keys(countsMap).map(function(k) {
+              return escapeHtml(k) + " ×" + countsMap[k];
+            }).join(" / ");
+            stageContent.innerHTML =
+              "<div class='ticket-card" + (hasAnyRare ? " rare-ticket" : "") + "'>" +
+                "<div class='ticket-listener'>" + escapeHtml(listenerName) + " さんの結果</div>" +
+                "<div class='ticket-title'>" + count + "連ガチャ結果！</div>" +
+                "<div class='ticket-sub'>" + topSummary + "</div>" +
+              "</div>";
+          }
+
+          renderLatestResultArea(record);
+        }, 460);
+      }
+
+      function renderLatestResultArea(record) {
+        var area = document.getElementById("latest-result-area");
+        area.style.display = "block";
+
+        document.getElementById("latest-result-header").textContent =
+          "🎉 " + record.listener + " さん（" + record.count + "回）";
+
+        var summaryHtml = Object.keys(record.counts).map(function(k) {
+          return "<span class='badge-pill'>" + escapeHtml(k) + ": <strong>" + record.counts[k] + "</strong></span>";
+        }).join("");
+        document.getElementById("latest-summary-text").innerHTML = summaryHtml;
+
+        var listHtml = record.items.map(function(it, idx) {
+          var rareCls = it.isRare ? " is-rare" : "";
+          var prefix = it.isRare ? "✨ " : "";
+          return "<div class='result-row" + rareCls + "'>" +
+            "<span class='result-index'>#" + (idx + 1) + "</span>" +
+            "<span>" + prefix + escapeHtml(it.name) + "</span>" +
+          "</div>";
+        }).join("");
+        document.getElementById("latest-result-list").innerHTML = listHtml;
+      }
+
+      // 集計画面の描画
+      function renderStats() {
+        var container = document.getElementById("stats-content");
+        if (historyList.length === 0) {
+          container.innerHTML = "<p style='color:var(--text-muted); text-align:center; padding:24px 0; font-size:13px;'>まだ抽選履歴がありません。</p>";
+          return;
+        }
+
+        if (currentStatsView === "total") {
+          var grandTotalSpins = 0;
+          var allItemCounts = {};
+          var presetBreakdown = {};
+
+          historyList.forEach(function(rec) {
+            grandTotalSpins += rec.count;
+            if (!presetBreakdown[rec.presetName]) {
+              presetBreakdown[rec.presetName] = { spins: 0, items: {} };
+            }
+            presetBreakdown[rec.presetName].spins += rec.count;
+
+            Object.keys(rec.counts).forEach(function(itemName) {
+              var num = rec.counts[itemName];
+              allItemCounts[itemName] = (allItemCounts[itemName] || 0) + num;
+              presetBreakdown[rec.presetName].items[itemName] =
+                (presetBreakdown[rec.presetName].items[itemName] || 0) + num;
+            });
+          });
+
+          var html = "<div class='stat-card'>" +
+            "<div style='font-size:14px; font-weight:800; margin-bottom:8px; color:#a5b4fc;'>🏆 全企画合算（総計 " + grandTotalSpins + "回）</div>";
+
+          Object.keys(allItemCounts).sort(function(a, b) {
+            return allItemCounts[b] - allItemCounts[a];
+          }).forEach(function(itemName) {
+            html += "<div class='result-row'><span>" + escapeHtml(itemName) + "</span><strong>" + allItemCounts[itemName] + "回</strong></div>";
+          });
+          html += "</div>";
+
+          html += "<div class='field-label' style='margin: 14px 0 8px;'>企画別の内訳</div>";
+          Object.keys(presetBreakdown).forEach(function(pName) {
+            var pData = presetBreakdown[pName];
+            var itemsStr = Object.keys(pData.items).map(function(k) {
+              return escapeHtml(k) + ": " + pData.items[k] + "回";
+            }).join(" / ");
+            html += "<div class='stat-card'>" +
+              "<div style='font-weight:800; font-size:14px; margin-bottom:4px;'>" + escapeHtml(pName) + " <span style='color:var(--text-muted); font-size:12px;'>(計" + pData.spins + "回)</span></div>" +
+              "<div style='font-size:12px; color:#cbd5e1; line-height:1.5;'>" + itemsStr + "</div>" +
+            "</div>";
+          });
+
+          container.innerHTML = html;
+        } else {
+          var listenerMap = {};
+          historyList.forEach(function(rec) {
+            var lName = rec.listener || "ゲスト";
+            if (!listenerMap[lName]) {
+              listenerMap[lName] = { spins: 0, items: {} };
+            }
+            listenerMap[lName].spins += rec.count;
+            Object.keys(rec.counts).forEach(function(itemName) {
+              listenerMap[lName].items[itemName] =
+                (listenerMap[lName].items[itemName] || 0) + rec.counts[itemName];
+            });
+          });
+
+          var listenerNames = Object.keys(listenerMap).sort(function(a, b) {
+            return listenerMap[b].spins - listenerMap[a].spins;
+          });
+
+          var lHtml = listenerNames.map(function(lName) {
+            var data = listenerMap[lName];
+            var itemsStr = Object.keys(data.items).map(function(k) {
+              return escapeHtml(k) + ": " + data.items[k] + "回";
+            }).join(" ／ ");
+            return "<div class='stat-card'>" +
+              "<div style='display:flex; justify-content:space-between; font-weight:800; font-size:14px; margin-bottom:6px;'>" +
+                "<span>👤 " + escapeHtml(lName) + "</span>" +
+                "<span style='color:#a5b4fc;'>計 " + data.spins + "回</span>" +
+              "</div>" +
+              "<div style='font-size:12px; color:#cbd5e1; line-height:1.5;'>" + itemsStr + "</div>" +
+            "</div>";
+          }).join("");
+
+          container.innerHTML = lHtml;
+        }
+      }
+
+      // 履歴画面の描画
+      function renderHistory() {
+        var container = document.getElementById("history-list");
+        if (historyList.length === 0) {
+          container.innerHTML = "<p style='color:var(--text-muted); text-align:center; padding:24px 0; font-size:13px;'>履歴はありません。</p>";
+          return;
+        }
+
+        container.innerHTML = "";
+        historyList.forEach(function(rec, idx) {
+          var card = document.createElement("div");
+          card.className = "history-card";
+
+          var header = document.createElement("div");
+          header.className = "history-header";
+
+          var metaSpan = document.createElement("span");
+          metaSpan.textContent = rec.time + " ・ " + rec.presetName;
+
+          var delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-danger btn-sm";
+          delBtn.style.padding = "4px 8px";
+          delBtn.style.fontSize = "11px";
+          delBtn.textContent = "削除";
+          delBtn.addEventListener("click", function() {
+            historyList.splice(idx, 1);
+            saveHistory();
+            renderHistory();
+          });
+
+          header.appendChild(metaSpan);
+          header.appendChild(delBtn);
+
+          var bodyDiv = document.createElement("div");
+          var summaryText = Object.keys(rec.counts).map(function(k) {
+            return escapeHtml(k) + ": " + rec.counts[k] + "回";
+          }).join(" / ");
+
+          bodyDiv.innerHTML =
+            "<div style='font-weight:800; font-size:14px; margin-bottom:4px;'>👤 " +
+              escapeHtml(rec.listener) + " <span style='color:#a5b4fc; font-size:12px;'>(" + rec.count + "回)</span></div>" +
+            "<div style='font-size:12px; color:#cbd5e1; line-height:1.5;'>" + summaryText + "</div>";
+
+          card.appendChild(header);
+          card.appendChild(bodyDiv);
+          container.appendChild(card);
+        });
+      }
+
+      // イベント初期化
+      function bindEvents() {
+        // 下部ナビゲーション
+        var navBtns = document.querySelectorAll(".nav-btn");
+        for (var i = 0; i < navBtns.length; i++) {
+          (function(btn) {
+            btn.addEventListener("click", function() {
+              switchTab(btn.getAttribute("data-tab"));
+            });
+          })(navBtns[i]);
+        }
+
+        // 効果音チップ
+        var soundChip = document.getElementById("btn-sound-chip");
+        soundChip.addEventListener("click", function() {
+          soundEnabled = !soundEnabled;
+          soundChip.classList.toggle("sound-on", soundEnabled);
+          soundChip.textContent = soundEnabled ? "🔊 音ON" : "🔇 音OFF";
+        });
+
+        // 緑背景チップ
+        var chromaBtn = document.getElementById("btn-chroma");
+        chromaBtn.addEventListener("click", function() {
+          var isGreen = document.body.classList.toggle("chroma-green");
+          chromaBtn.classList.toggle("active", isGreen);
+        });
+
+        // クイック回数ボタン
+        var spinBtns = document.querySelectorAll(".spin-btn");
+        for (var j = 0; j < spinBtns.length; j++) {
+          (function(btn) {
+            btn.addEventListener("click", function() {
+              var c = parseInt(btn.getAttribute("data-count"), 10) || 1;
+              runLottery(c);
+            });
+          })(spinBtns[j]);
+        }
+
+        // 指定回数ボタン
+        document.getElementById("btn-custom-spin").addEventListener("click", function() {
+          var val = parseInt(document.getElementById("custom-count-input").value, 10);
+          if (!val || val < 1) val = 1;
+          if (val > 10000) val = 10000;
+          runLottery(val);
+        });
+
+        // リスナー名クリア
+        document.getElementById("btn-clear-listener").addEventListener("click", function() {
+          document.getElementById("listener-input").value = "";
+        });
+
+        // 直近結果コピー
+        document.getElementById("btn-copy-latest").addEventListener("click", function() {
+          if (!latestRecord) return;
+          var lines = Object.keys(latestRecord.counts).map(function(k) {
+            return "・" + k + ": " + latestRecord.counts[k] + "回";
+          }).join("\n");
+          var text = "【" + latestRecord.presetName + "】" + latestRecord.listener + "さん（" + latestRecord.count + "回）\n" + lines;
+          copyText(text);
+        });
+
+        // 集計サブタブ
+        var subTabBtns = document.querySelectorAll(".sub-tab-btn");
+        for (var k = 0; k < subTabBtns.length; k++) {
+          (function(btn) {
+            btn.addEventListener("click", function() {
+              for (var m = 0; m < subTabBtns.length; m++) {
+                subTabBtns[m].classList.remove("active");
+              }
+              btn.classList.add("active");
+              currentStatsView = btn.getAttribute("data-subtab");
+              renderStats();
+            });
+          })(subTabBtns[k]);
+        }
+
+        // 集計コピー
+        document.getElementById("btn-copy-stats").addEventListener("click", function() {
+          if (historyList.length === 0) return showToast("⚠️ 集計データがありません");
+          var allCounts = {};
+          var listenerCounts = {};
+          historyList.forEach(function(rec) {
+            var lName = rec.listener || "ゲスト";
+            if (!listenerCounts[lName]) listenerCounts[lName] = {};
+            Object.keys(rec.counts).forEach(function(k) {
+              allCounts[k] = (allCounts[k] || 0) + rec.counts[k];
+              listenerCounts[lName][k] = (listenerCounts[lName][k] || 0) + rec.counts[k];
+            });
+          });
+
+          var text = "【全ルーレット合計】\n";
+          Object.keys(allCounts).forEach(function(k) {
+            text += "・" + k + ": " + allCounts[k] + "回\n";
+          });
+          text += "\n【リスナー別集計】\n";
+          Object.keys(listenerCounts).forEach(function(lName) {
+            var detail = Object.keys(listenerCounts[lName]).map(function(k) {
+              return k + ":" + listenerCounts[lName][k] + "回";
+            }).join(" / ");
+            text += "■ " + lName + " (" + detail + ")\n";
+          });
+          copyText(text);
+        });
+
+        // 履歴全コピー
+        document.getElementById("btn-copy-history").addEventListener("click", function() {
+          if (historyList.length === 0) return showToast("⚠️ 履歴がありません");
+          var text = historyList.map(function(rec) {
+            var detail = Object.keys(rec.counts).map(function(k) {
+              return k + ":" + rec.counts[k] + "回";
+            }).join(" / ");
+            return "[" + rec.time + "] " + rec.listener + " (" + rec.presetName + " " + rec.count + "回) -> " + detail;
+          }).join("\n");
+          copyText(text);
+        });
+
+        // 履歴全削除
+        document.getElementById("btn-clear-history").addEventListener("click", function() {
+          if (historyList.length === 0) return;
+          if (confirm("すべての抽選履歴を削除しますか？（集計データもリセットされます）")) {
+            historyList = [];
+            saveHistory();
+            renderHistory();
+            showToast("🗑️ 履歴をすべて削除しました");
+          }
+        });
+
+        // プリセット切り替え
+        document.getElementById("play-preset-select").addEventListener("change", function(e) {
+          activePresetId = e.target.value;
+          savePresets();
+          renderPresetSelects();
+        });
+
+        document.getElementById("settings-preset-select").addEventListener("change", function(e) {
+          activePresetId = e.target.value;
+          savePresets();
+          renderSettings();
+        });
+
+        // 新規プリセット作成
+        document.getElementById("btn-new-preset").addEventListener("click", function() {
+          var newId = "preset_" + Date.now();
+          presets.push({
+            id: newId,
+            name: "新しい企画 " + (presets.length + 1),
+            items: [
+              { name: "当たり", weight: 20, isRare: true },
+              { name: "ハズレ", weight: 80, isRare: false }
+            ]
+          });
+          activePresetId = newId;
+          savePresets();
+          renderSettings();
+          showToast("✨ 新しい企画を作成しました");
+        });
+
+        // プリセット削除
+        document.getElementById("btn-del-preset").addEventListener("click", function() {
+          if (presets.length <= 1) {
+            showToast("⚠️ 最低1つの企画が必要です");
+            return;
+          }
+          if (confirm("現在選択中の企画を削除しますか？")) {
+            presets = presets.filter(function(p) { return p.id !== activePresetId; });
+            activePresetId = presets[0].id;
+            savePresets();
+            renderSettings();
+            showToast("🗑️ 企画を削除しました");
+          }
+        });
+
+        // プリセット名前変更
+        document.getElementById("btn-rename-preset").addEventListener("click", function() {
+          var newName = document.getElementById("preset-name-input").value.trim();
+          if (!newName) return showToast("⚠️ 企画名を入力してください");
+          var active = getActivePreset();
+          active.name = newName;
+          savePresets();
+          renderPresetSelects();
+          showToast("✅ 企画名を変更しました");
+        });
+
+        // 項目追加
+        document.getElementById("btn-add-item").addEventListener("click", function() {
+          var active = getActivePreset();
+          active.items.push({ name: "新規項目", weight: 10, isRare: false });
+          savePresets();
+          renderSettings();
+        });
+      }
+
+      loadData();
+      bindEvents();
+      renderPresetSelects();
+      renderSettings();
+    })();
+  </script>
+</body>
+</html>
